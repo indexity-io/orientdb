@@ -3,13 +3,14 @@ package com.orientechnologies.orient.core.sql.parser;
 import com.orientechnologies.common.exception.OException;
 import com.orientechnologies.orient.core.command.OCommandContext;
 import com.orientechnologies.orient.core.db.ODatabaseDocumentInternal;
+import com.orientechnologies.orient.core.db.ODatabaseSizeCalculator;
+import com.orientechnologies.orient.core.db.ODatabaseSizeCalculator.ClassSize;
+import com.orientechnologies.orient.core.db.ODatabaseSizeCalculator.DatabaseSize;
+import com.orientechnologies.orient.core.db.ODatabaseSizeCalculator.SizeMetrics;
 import com.orientechnologies.orient.core.exception.OCommandExecutionException;
-import com.orientechnologies.orient.core.index.OIndex;
-import com.orientechnologies.orient.core.metadata.schema.OClass;
 import com.orientechnologies.orient.core.sql.executor.OInternalResultSet;
 import com.orientechnologies.orient.core.sql.executor.OResultInternal;
 import com.orientechnologies.orient.core.sql.executor.OResultSet;
-import com.orientechnologies.orient.core.storage.OStorage;
 import java.util.Map;
 
 public class ODBSizeStatement extends OSimpleExecStatement {
@@ -53,92 +54,44 @@ public class ODBSizeStatement extends OSimpleExecStatement {
   @Override
   public OResultSet executeSimple(OCommandContext ctx) {
     final ODatabaseDocumentInternal database = (ODatabaseDocumentInternal) ctx.getDatabase();
-    final OStorage storage = database.getStorage();
-
-    final OInternalResultSet rs = new OInternalResultSet();
     try {
-      long databaseDiskSize = 0;
-      long databaseRecordSize = 0;
-
-      for (OClass clazz : database.getMetadata().getImmutableSchemaSnapshot().getClasses()) {
-        long classDiskSize = 0;
-        long classRecordSize = 0;
-        for (OIndex index : clazz.getIndexes()) {
-          long diskSize = index.getInternal().getFileSize();
-          classDiskSize += diskSize;
-          if (indexes) {
-            addRow(
-                rs,
-                clazz.getName(),
-                index.getName(),
-                "index",
-                0,
-                diskSize,
-                index.getInternal().size());
-          }
-        }
-        for (int id : clazz.getClusterIds()) {
-          if (id != -1) {
-            long clusterDiskSize = storage.getClusterFileSizeById(id);
-            long clusterRecordSize = storage.getClusterRecordsSizeById(id);
-            classDiskSize += clusterDiskSize;
-            classRecordSize += clusterRecordSize;
-            if (clusters) {
-              addRow(
-                  rs,
-                  clazz.getName(),
-                  database.getClusterNameById(id),
-                  "cluster",
-                  clusterRecordSize,
-                  clusterDiskSize,
-                  database.countClusterElements(id));
-            }
-          }
-        }
-        databaseDiskSize += classDiskSize;
-        databaseRecordSize += classRecordSize;
-        if (classes) {
-          addRow(
-              rs,
-              clazz.getName(),
-              clazz.getName(),
-              "class",
-              classRecordSize,
-              classDiskSize,
-              database.countClass(clazz.getName()));
-        }
-      }
-
-      addRow(
-          rs,
-          null,
-          database.getName(),
-          "database",
-          storage.getSize(),
-          databaseDiskSize,
-          storage.countRecords());
-      return rs;
+      return toResultSet(ODatabaseSizeCalculator.calculateSize(database));
     } catch (Exception x) {
       throw OException.wrapException(new OCommandExecutionException("Cannot execute DB SIZE"), x);
     }
   }
 
+  private OResultSet toResultSet(DatabaseSize size) {
+    OInternalResultSet rs = new OInternalResultSet();
+    for (ClassSize clazz : size.getClasses()) {
+      if (indexes) {
+        for (SizeMetrics index : clazz.getIndexes()) {
+          addRow(rs, clazz.getName(), "index", index);
+        }
+      }
+      if (clusters) {
+        for (SizeMetrics cluster : clazz.getClusters()) {
+          addRow(rs, clazz.getName(), "cluster", cluster);
+        }
+      }
+      if (classes) {
+        addRow(rs, clazz.getName(), "class", clazz);
+      }
+    }
+    addRow(rs, null, "database", size);
+    return rs;
+  }
+
   private static void addRow(
-      OInternalResultSet rs,
-      String clazz,
-      String name,
-      String type,
-      long recordSize,
-      long fileSize,
-      long count) {
+      OInternalResultSet rs, String clazz, String type, SizeMetrics metrics) {
     OResultInternal row = new OResultInternal();
 
     row.setProperty("class", clazz);
-    row.setProperty("name", name);
+    row.setProperty("name", metrics.getName());
     row.setProperty("type", type);
-    row.setProperty("record_size", recordSize);
-    row.setProperty("file_size", fileSize);
-    row.setProperty("count", count);
+    row.setProperty("record_size", metrics.getRecordSize());
+    row.setProperty("file_size", metrics.getFileSize());
+    row.setProperty("count", metrics.getCount());
 
     rs.add(row);
   }
