@@ -699,7 +699,7 @@ public abstract class OLuceneIndexEngineAbstract
     synchronized (OLuceneIndexEngineAbstract.class) {
       final MBeanServer mBeanServer = ManagementFactory.getPlatformMBeanServer();
       try {
-        indexName = new ObjectName(BASE_JMX_NAME + ",name=" + getName());
+        indexName = new ObjectName(BASE_JMX_NAME + ",storage=" + storage.getName() + ",name=" + getName());
         if (mBeanServer.isRegistered(indexName)) {
           mBeanServer.unregisterMBean(indexName);
         }
