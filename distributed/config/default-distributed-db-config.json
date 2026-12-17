@@ -5,6 +5,7 @@
   "executionMode": "undefined",
   "readYourWrites": true,
   "newNodeStrategy": "static",
+  "readAllWrites": true,
   "servers": {
     "*": "master"
   },
