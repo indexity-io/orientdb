@@ -140,7 +140,17 @@ public class OLuceneResultSet {
       final long softLimit = OGlobalConfiguration.LUCENE_RESULTS_SOFT_LIMIT.getValueAsLong();
       final long hardLimit = OGlobalConfiguration.LUCENE_RESULTS_HARD_LIMIT.getValueAsLong();
       long resultHits = Math.max(0, Math.min(maxHits, totalHits));
-      if (resultHits > softLimit) {
+      if (resultHits > hardLimit) {
+        engine.recordHardLimitExceeded();
+        OLogManager.instance()
+            .warn(
+                this,
+                "Results returned by Lucene query '%s' exceeds hard limit (%d vs %d)",
+                reportQueryAs,
+                resultHits,
+                hardLimit);
+        resultHits = hardLimit;
+      } else if (resultHits > softLimit) {
         engine.recordSoftLimitExceeded();
         OLogManager.instance()
             .warn(
@@ -149,19 +159,8 @@ public class OLuceneResultSet {
                 reportQueryAs,
                 resultHits,
                 softLimit);
-      } else {
-        if (resultHits > hardLimit) {
-          engine.recordHardLimitExceeded();
-          OLogManager.instance()
-              .warn(
-                  this,
-                  "Results returned by Lucene query '%s' exceeds hard limit (%d vs %d)",
-                  reportQueryAs,
-                  resultHits,
-                  hardLimit);
-          resultHits = hardLimit;
-        }
       }
+
       this.maxReturnedHits = resultHits;
       engine.recordHits(totalHits, maxReturnedHits);
       OLuceneIndexEngineUtils.sendTotalHits(
