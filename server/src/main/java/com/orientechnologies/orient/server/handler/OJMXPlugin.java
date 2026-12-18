@@ -36,14 +36,13 @@ import com.orientechnologies.orient.core.storage.cache.OReadCacheMXBean;
 import com.orientechnologies.orient.server.OServer;
 import com.orientechnologies.orient.server.config.OServerParameterConfiguration;
 import com.orientechnologies.orient.server.plugin.OServerPluginAbstract;
-
-import javax.management.MBeanServer;
-import javax.management.ObjectName;
 import java.lang.management.ManagementFactory;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import javax.management.MBeanServer;
+import javax.management.ObjectName;
 
 public class OJMXPlugin extends OServerPluginAbstract {
   private ObjectName onProfiler;
@@ -77,7 +76,7 @@ public class OJMXPlugin extends OServerPluginAbstract {
     databaseBeanManager = new DatabaseBeanManager(oServer);
 
     OLogManager.instance()
-            .info(this, "JMX plugin installed and active: profilerManaged=%s", profilerManaged);
+        .info(this, "JMX plugin installed and active: profilerManaged=%s", profilerManaged);
 
     try {
       if (profilerManaged) {
@@ -107,11 +106,11 @@ public class OJMXPlugin extends OServerPluginAbstract {
         mBeanServer.unregisterMBean(onDirectMemoryAllocator);
       mBeanServer.registerMBean(directMemoryAllocator, onDirectMemoryAllocator);
       OLogManager.instance()
-              .info(this, "OrientDB Direct Memory Allocator MBean registered successfully");
+          .info(this, "OrientDB Direct Memory Allocator MBean registered successfully");
 
     } catch (Exception e) {
       throw OException.wrapException(
-              new OConfigurationException("Cannot initialize JMX server"), e);
+          new OConfigurationException("Cannot initialize JMX server"), e);
     }
   }
 
@@ -123,7 +122,7 @@ public class OJMXPlugin extends OServerPluginAbstract {
     } catch (Exception e) {
       shutdown();
       throw OException.wrapException(
-              new OConfigurationException("Cannot initialize database size MBeans"), e);
+          new OConfigurationException("Cannot initialize database size MBeans"), e);
     }
   }
 
@@ -152,13 +151,13 @@ public class OJMXPlugin extends OServerPluginAbstract {
         if (mBeanServer.isRegistered(onDirectMemoryAllocator)) {
           mBeanServer.unregisterMBean(onDirectMemoryAllocator);
           OLogManager.instance()
-                  .info(this, "OrientDB Direct Memory Allocator MBean unregistered successfully");
+              .info(this, "OrientDB Direct Memory Allocator MBean unregistered successfully");
         }
       }
 
     } catch (Exception e) {
       OLogManager.instance()
-              .error(this, "OrientDB Server v" + OConstants.getVersion() + " unregisterMBean error", e);
+          .error(this, "OrientDB Server v" + OConstants.getVersion() + " unregisterMBean error", e);
     }
   }
 
@@ -230,17 +229,15 @@ public class OJMXPlugin extends OServerPluginAbstract {
     /* Check this DB originates from the same server instance */
     private boolean belongsToServer(ODatabaseInternal database) {
       return database.getSharedContext() != null
-              && database.getSharedContext().getOrientDB() == server.getDatabases();
+          && database.getSharedContext().getOrientDB() == server.getDatabases();
     }
 
     private synchronized void registerDatabaseSizeBean(String name) {
-      if (!running
-              || droppedDatabases.contains(name)
-              || databaseBeans.containsKey(name)) return;
+      if (!running || droppedDatabases.contains(name) || databaseBeans.containsKey(name)) return;
       try {
         ObjectName objectName =
-                new ObjectName(
-                        "com.orientechnologies:type=DatabaseSize,name=" + ObjectName.quote(name));
+            new ObjectName(
+                "com.orientechnologies:type=DatabaseSize,name=" + ObjectName.quote(name));
         mBeanServer.registerMBean(new ODatabaseSize(server, name), objectName);
         databaseBeans.put(name, objectName);
       } catch (Exception e) {
